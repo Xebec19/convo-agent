@@ -1,9 +1,9 @@
-
 from database import get_db
 from db.models.conversation_model import Conversation
 from db.models.message_model import Message
 from db.models.user_model import User
 from fastapi import APIRouter, Depends, HTTPException, status
+from google_client.google_client import create_interaction
 from logger import logger
 from schemas.messages import MessageRequest
 from schemas.response import APIResponse
@@ -43,6 +43,47 @@ async def create_message(
     db.add(message)
     db.commit()
 
+    history_rows = db.execute(
+        select(Message)
+        .where(Message.conversation_id == request.conversation_id)
+        .order_by(Message.created_on.desc())
+        .limit(15)
+    )
+
+    history_json = history_rows.scalars().all()
+
+    history = [
+        {"role": item.user_role, "content": item.content}
+        for item in reversed(history_json)
+    ]
+
+    rewrite_query(history, request.content)
+
     # qdrant_client.
 
     return APIResponse(status=True, data="", message="message posted successfully")
+
+
+async def rewrite_query(
+    history: list[dict],
+    user_message: str,
+) -> str:
+
+    prompt = f"""
+    Given the conversation history, rewrite the latest
+    user message into a standalone search query.
+
+    Preserve the user's intent.
+    Do not answer the question.
+    Return only the rewritten query.
+
+    Conversation:
+    {history}
+
+    Latest message:
+    {user_message}
+    """
+
+    response = create_interaction(prompt)
+
+    return response.strip()
