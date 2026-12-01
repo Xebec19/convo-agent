@@ -5,10 +5,17 @@ from db.models.user_model import User
 from fastapi import APIRouter, Depends, HTTPException, status
 from google_client.google_client import create_interaction
 from logger import logger
+from qdrant_client.models import (
+    FieldCondition,
+    Filter,
+    MatchAny,
+    MatchValue,
+)
 from schemas.messages import MessageRequest
 from schemas.response import APIResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from vectordb.client import COLLECTION_NAME, qdrant_client
 
 from api.middlewares.authentication import get_current_user
 
@@ -57,7 +64,7 @@ async def create_message(
         for item in reversed(history_json)
     ]
 
-    rewrite_query(history, request.content)
+    query = rewrite_query(history, request.content)
 
     # qdrant_client.
 
@@ -87,3 +94,19 @@ async def rewrite_query(
     response = create_interaction(prompt)
 
     return response.strip()
+
+
+async def generate_answer(query: str, user_id: int, asset_ids: list[int]) -> str:
+
+    search_filter = Filter(
+        must=[
+            FieldCondition(key="user_id", match=MatchValue(value=str(user_id))),
+            FieldCondition(
+                key="asset_id", match=MatchAny(any=[str(x) for x in asset_ids])
+            ),
+        ]
+    )
+
+    results = await qdrant_client.query_points(
+        collection_name=COLLECTION_NAME, query=search
+    )
