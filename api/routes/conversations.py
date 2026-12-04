@@ -14,7 +14,6 @@ router = APIRouter(
 )
 
 
-# TODO Test this route
 @router.post("/create", response_model=APIResponse)
 async def createConverstation(
     db: Session = Depends(get_db),

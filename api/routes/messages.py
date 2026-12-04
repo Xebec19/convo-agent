@@ -96,17 +96,17 @@ async def rewrite_query(
     return response.strip()
 
 
-async def generate_answer(query: str, user_id: int, asset_ids: list[int]) -> str:
+# async def generate_answer(query: str, user_id: int, asset_ids: list[int]) -> str:
 
-    search_filter = Filter(
-        must=[
-            FieldCondition(key="user_id", match=MatchValue(value=str(user_id))),
-            FieldCondition(
-                key="asset_id", match=MatchAny(any=[str(x) for x in asset_ids])
-            ),
-        ]
-    )
+#     search_filter = Filter(
+#         must=[
+#             FieldCondition(key="user_id", match=MatchValue(value=str(user_id))),
+#             FieldCondition(
+#                 key="asset_id", match=MatchAny(any=[str(x) for x in asset_ids])
+#             ),
+#         ]
+#     )
 
-    results = await qdrant_client.query_points(
-        collection_name=COLLECTION_NAME, query=search
-    )
+#     results = await qdrant_client.query_points(
+#         collection_name=COLLECTION_NAME, query=search
+#     )
